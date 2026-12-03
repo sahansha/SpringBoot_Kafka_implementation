@@ -1,0 +1,42 @@
+spring:
+  application:
+    name: inventory-service
+  kafka:
+    bootstrap-servers: localhost:9092
+    listener:
+      # Number of consumer threads per instance (all in the same group).
+      # Total useful consumers across the group = min(partitions, instances * concurrency).
+      concurrency: ${CONCURRENCY:1}
+    consumer:
+      group-id: inventory-group
+      key-deserializer: org.apache.kafka.common.serialization.StringDeserializer
+      value-deserializer: org.springframework.kafka.support.serializer.JsonDeserializer
+      auto-offset-reset: earliest
+      properties:
+        spring.json.trusted.packages: org.sahansha.orderplatform.common
+        spring.json.value.default.type: org.sahansha.orderplatform.common.OrderCreated
+        spring.json.use.type.headers: false
+
+        # Default (Range + CooperativeSticky) behaves like eager Range.
+        #   org.apache.kafka.clients.consumer.CooperativeStickyAssignor  (incremental rebalance)
+        #   org.apache.kafka.clients.consumer.RoundRobinAssignor
+        #   org.apache.kafka.clients.consumer.RangeAssignor
+        partition.assignment.strategy: ${ASSIGNOR:org.apache.kafka.clients.consumer.RangeAssignor}
+        # How long the broker waits without a heartbeat before declaring this consumer dead.
+        session.timeout.ms: ${SESSION_TIMEOUT_MS:10000}
+        heartbeat.interval.ms: 3000
+        # Max time between poll() calls before the consumer is kicked out of the group.
+        max.poll.interval.ms: ${MAX_POLL_INTERVAL_MS:300000}
+        max.poll.records: ${MAX_POLL_RECORDS:500}
+
+# Unique name per running instance (shown in every log line).
+instance:
+  id: ${INSTANCE_ID:inv-${random.int(1000,9999)}}
+
+inventory:
+  # Simulated processing time per message.
+  processing-delay-ms: ${PROCESSING_DELAY_MS:500}
+
+logging:
+  level:
+    org.apache.kafka.clients.consumer.internals.ConsumerCoordinator: INFO

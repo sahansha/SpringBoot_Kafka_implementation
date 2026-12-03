@@ -1,0 +1,19 @@
+spring:
+  application:
+    name: notification-service
+  kafka:
+    bootstrap-servers: localhost:9092
+    listener:
+      concurrency: ${CONCURRENCY:1}
+    consumer:
+      group-id: notification-group
+      key-deserializer: org.apache.kafka.common.serialization.StringDeserializer
+      value-deserializer: org.springframework.kafka.support.serializer.JsonDeserializer
+      auto-offset-reset: earliest
+      properties:
+        spring.json.trusted.packages: com.example.orderplatform.common
+        spring.json.value.default.type: com.example.orderplatform.common.OrderCreated
+        spring.json.use.type.headers: false
+
+instance:
+  id: ${INSTANCE_ID:notif-${random.int(1000,9999)}}
