@@ -18,4 +18,13 @@ public class KafkaTopicConfig {
                 .replicas(1)
                 .build();
     }
+
+    // Dead-letter topic for inventory-service (must exist: broker auto-create is off).
+    @Bean
+    public NewTopic ordersCreatedDlt() {
+        return TopicBuilder.name(Topics.ORDERS_CREATED_DLT)
+                .partitions(3)
+                .replicas(1)
+                .build();
+    }
 }

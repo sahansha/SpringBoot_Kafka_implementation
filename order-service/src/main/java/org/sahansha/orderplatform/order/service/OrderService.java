@@ -78,7 +78,7 @@ public class OrderService {
     }
 
 
-    private OrderCreated toOrder(String customerId, String productId, int quantity, BigDecimal amount)
+    public OrderCreated toOrder(String customerId, String productId, int quantity, BigDecimal amount)
     {
         return new OrderCreated(UUID.randomUUID().toString(),customerId,productId,quantity,amount, Instant.now());
     }

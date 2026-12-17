@@ -9,6 +9,26 @@ spring:
     producer:
       key-serializer: org.apache.kafka.common.serialization.StringSerializer
       value-serializer: org.springframework.kafka.support.serializer.JsonSerializer
+
+        # all  = wait for all in-sync replicas (safest)
+        # 1    = leader only
+        # 0    = fire and forget (response offset will be -1)
+      # NOTE: acks=0/1 require idempotence=false:
+      #   --spring.kafka.producer.acks=0 --spring.kafka.producer.properties.enable.idempotence=false
+
       acks: all
+      retries: 2147483647
       properties:
+
+        # Broker de-duplicates retried batches (producer id + sequence numbers).
+        enable.idempotence: true
+        max.in.flight.requests.per.connection: 5
+
+        # Total time allowed for a send (incl. retries) before the future fails.
+
+        delivery.timeout.ms: 15000
+        request.timeout.ms: 5000
+        retry.backoff.ms: 500
         linger.ms: 0
+
+

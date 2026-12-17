@@ -8,12 +8,16 @@ spring:
     consumer:
       group-id: notification-group
       key-deserializer: org.apache.kafka.common.serialization.StringDeserializer
-      value-deserializer: org.springframework.kafka.support.serializer.JsonDeserializer
+      # Same poison-pill protection as inventory-service.
+      value-deserializer: org.springframework.kafka.support.serializer.ErrorHandlingDeserializer
       auto-offset-reset: earliest
       properties:
+        spring.deserializer.value.delegate.class: org.springframework.kafka.support.serializer.JsonDeserializer
         spring.json.trusted.packages: com.example.orderplatform.common
         spring.json.value.default.type: com.example.orderplatform.common.OrderCreated
         spring.json.use.type.headers: false
+    producer:
+      key-serializer: org.apache.kafka.common.serialization.StringSerializer
 
 instance:
   id: ${INSTANCE_ID:notif-${random.int(1000,9999)}}

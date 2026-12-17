@@ -4,38 +4,41 @@ spring:
   kafka:
     bootstrap-servers: localhost:9092
     listener:
-      # Number of consumer threads per instance (all in the same group).
-      # Total useful consumers across the group = min(partitions, instances * concurrency).
       concurrency: ${CONCURRENCY:1}
+      # Week 3: offsets are committed only when the listener calls ack.acknowledge()
+      ack-mode: manual
     consumer:
       group-id: inventory-group
       key-deserializer: org.apache.kafka.common.serialization.StringDeserializer
-      value-deserializer: org.springframework.kafka.support.serializer.JsonDeserializer
+
+      # blow up poll() forever (poison pill). Instead the failure is passed to the error handler.
+      value-deserializer: org.springframework.kafka.support.serializer.ErrorHandlingDeserializer
       auto-offset-reset: earliest
+      enable-auto-commit: false
       properties:
-        spring.json.trusted.packages: org.sahansha.orderplatform.common
-        spring.json.value.default.type: org.sahansha.orderplatform.common.OrderCreated
+        spring.deserializer.value.delegate.class: org.springframework.kafka.support.serializer.JsonDeserializer
+        spring.json.trusted.packages: com.example.orderplatform.common
+        spring.json.value.default.type: com.example.orderplatform.common.OrderCreated
         spring.json.use.type.headers: false
 
-        # Default (Range + CooperativeSticky) behaves like eager Range.
-        #   org.apache.kafka.clients.consumer.CooperativeStickyAssignor  (incremental rebalance)
-        #   org.apache.kafka.clients.consumer.RoundRobinAssignor
-        #   org.apache.kafka.clients.consumer.RangeAssignor
-        partition.assignment.strategy: ${ASSIGNOR:org.apache.kafka.clients.consumer.RangeAssignor}
-        # How long the broker waits without a heartbeat before declaring this consumer dead.
+        partition.assignment.strategy: ${ASSIGNOR:org.apache.kafka.clients.consumer.CooperativeStickyAssignor}
         session.timeout.ms: ${SESSION_TIMEOUT_MS:10000}
         heartbeat.interval.ms: 3000
-        # Max time between poll() calls before the consumer is kicked out of the group.
         max.poll.interval.ms: ${MAX_POLL_INTERVAL_MS:300000}
         max.poll.records: ${MAX_POLL_RECORDS:500}
+    producer:
+      # Only used for publishing to the dead-letter topic.
+      key-serializer: org.apache.kafka.common.serialization.StringSerializer
 
-# Unique name per running instance (shown in every log line).
 instance:
   id: ${INSTANCE_ID:inv-${random.int(1000,9999)}}
 
 inventory:
-  # Simulated processing time per message.
-  processing-delay-ms: ${PROCESSING_DELAY_MS:500}
+  processing-delay-ms: ${PROCESSING_DELAY_MS:0}
+  # Turn OFF to see duplicates being applied twice:  --inventory.dedupe-enabled=false
+  dedupe-enabled: true
+  # Turn ON for the CRASH experiment:  --inventory.crash-simulation-enabled=true
+  crash-simulation-enabled: false
 
 logging:
   level:
